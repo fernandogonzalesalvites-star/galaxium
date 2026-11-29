@@ -6,6 +6,7 @@ import { formatElapsed, formatGalacticElapsed, formatGalacticSpeed, formatSpeed 
 import { GALAXY_SPECS, GALAXY_TYPES, type GalaxyType } from '../sim/galaxies';
 import type { Universe } from '../game/save';
 import { showRotationDialog } from './rotationDialog';
+import { showTiltDialog } from './tiltDialog';
 import { showLaunchDialog, type LaunchOptions } from './launchDialog';
 import type { BodyInfo } from './bodyInfo';
 import { Editor, type EditorHandlers, type EditorModel, type PreviewTone } from './Editor';
@@ -26,6 +27,8 @@ export interface HudHandlers {
   onToggleEvents(): void;
   /** Abrir la ventana para lanzar un proyectil contra el planeta elegido */
   onLaunch(): void;
+  /** Abrir la edición de la inclinación del eje del planeta elegido */
+  onTilt(): void;
   /** Añadir nubes al azar al planeta elegido (otras distintas si ya tenía) */
   onClouds(): void;
   onRemoveClouds(): void;
@@ -64,6 +67,7 @@ export class Hud {
   private readonly vegNote = el('span', 'hud-veg-note hidden', 'Solo crece en planetas rocosos');
   private readonly rotButton = el('button', 'hud-btn hud-rot hidden');
   private readonly eventsButton = el('button', 'hud-btn hud-events');
+  private readonly tiltButton = el('button', 'hud-btn hud-rot');
   private readonly launchButton = el('button', 'hud-btn hud-launch');
   private readonly cloudButton = el('button', 'hud-btn hud-clouds');
   private readonly cloudRemove = el('button', 'hud-btn hud-veg-remove hidden', 'Quitar');
@@ -117,7 +121,12 @@ export class Hud {
     this.vegRemove.onclick = () => h.onRemoveVegetation();
     // Vegetación y rotación en la misma fila para que la ficha no tape tanto en el celular
     const vegRow = el('div', 'hud-sheet-actions');
-    vegRow.append(this.vegButton, this.vegRemove, this.rotButton);
+    vegRow.append(this.vegButton, this.vegRemove);
+    // Rotación e inclinación del eje, juntas en su propia fila
+    this.tiltButton.innerHTML = '<span aria-hidden="true">⤡</span> Inclinación';
+    this.tiltButton.onclick = () => h.onTilt();
+    const axisRow = el('div', 'hud-sheet-actions');
+    axisRow.append(this.rotButton, this.tiltButton);
     // Lanzar: botón mediano debajo, para tirarle un asteroide o un planeta rocoso
     this.launchButton.innerHTML = '<span aria-hidden="true">☄️</span> Lanzar';
     this.launchButton.onclick = () => h.onLaunch();
@@ -129,7 +138,7 @@ export class Hud {
     this.vegRemove.setAttribute('aria-label', 'Quitar vegetación');
     const cloudRow = el('div', 'hud-sheet-actions');
     cloudRow.append(this.cloudButton, this.cloudRemove);
-    this.vegBox.append(vegRow, this.vegNote, cloudRow, this.cloudNote, this.launchButton);
+    this.vegBox.append(vegRow, this.vegNote, cloudRow, this.cloudNote, axisRow, this.launchButton);
     // Rotación: abre una edición solo para la duración del día
     this.rotButton.innerHTML = '<span aria-hidden="true">⟳</span> Rotación';
     this.rotButton.onclick = () => h.onRotation();
@@ -265,6 +274,7 @@ export class Hud {
     this.vegRemove.classList.toggle('hidden', veg !== 'grown');
     this.vegNote.classList.toggle('hidden', veg !== 'unavailable');
     this.rotButton.classList.toggle('hidden', !info.canRotate);
+    this.tiltButton.classList.toggle('hidden', !info.canRotate);
     const clouds = info.clouds ?? null;
     this.cloudButton.disabled = clouds === 'unavailable';
     this.cloudRemove.classList.toggle('hidden', clouds !== 'added');
@@ -274,6 +284,11 @@ export class Hud {
   openEditor(model: EditorModel, handlers: EditorHandlers): void {
     this.addMenu.classList.add('hidden');
     new Editor(this.parent, model, handlers);
+  }
+
+  openTilt(opts: { name: string; degrees: number }, handlers: { onApply(degrees: number): void; onCancel(): void }): void {
+    this.addMenu.classList.add('hidden');
+    showTiltDialog(this.parent, opts, handlers);
   }
 
   openRotation(opts: { name: string; hours: number }, handlers: { onApply(hours: number): void; onCancel(): void }): void {

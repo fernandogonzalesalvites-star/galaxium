@@ -25,7 +25,7 @@ import { createDemoSystem } from './demo';
 import {
   addClouds, canGrowVegetation, canHaveClouds, growVegetation, removeClouds, removeVegetation,
 } from './vegetation';
-import { canRotate, formatDayHours } from '../sim/rotation';
+import { canRotate, describeTilt, formatDayHours, formatTilt } from '../sim/rotation';
 import { mergeCollisions, type Impact } from '../sim/collisions';
 import { LAUNCH_DISTANCE, launchProjectile } from '../sim/projectiles';
 import type { Universe } from './save';
@@ -459,6 +459,33 @@ export class Game implements InputHandlers {
           if (b) {
             b.dayHours = hours;
             this.hud.toast(`⟳ El día de ${b.name} ahora dura ${formatDayHours(hours)}`);
+          }
+          this.exitMode();
+          this.select(id);
+        },
+        onCancel: () => this.exitMode(),
+      },
+    );
+  }
+
+  /** Abre la edición de la inclinación del eje del planeta o luna elegido (en pausa mientras). */
+  editTiltSelected(): void {
+    if (this.selectedId === null || this.mode.kind !== 'idle') return;
+    const body = this.world.get(this.selectedId);
+    if (!body || !canRotate(body)) return;
+    const id = body.id;
+    this.pause();
+    this.mode = { kind: 'editing', id };
+    this.hud.openTilt(
+      { name: body.name, degrees: body.axialTilt },
+      {
+        onApply: (degrees) => {
+          const b = this.world.get(id);
+          if (b) {
+            b.axialTilt = degrees;
+            // Solo la primera letra en minúscula: «Urano», «Venus» y «Tierra» mantienen su mayúscula
+            const how = describeTilt(degrees);
+            this.hud.toast(`⤡ ${b.name}: eje a ${formatTilt(degrees)} · ${how.charAt(0).toLowerCase()}${how.slice(1)}`);
           }
           this.exitMode();
           this.select(id);

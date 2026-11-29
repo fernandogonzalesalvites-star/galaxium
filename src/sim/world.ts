@@ -2,7 +2,7 @@ import type { Body, BodyInit } from './body';
 import type { Vec3 } from './vec';
 import { G, SOFTENING2 } from './units';
 import { defaultSurface } from './surfaces';
-import { defaultDayHours } from './rotation';
+import { defaultDayHours, defaultTilt } from './rotation';
 
 export class World {
   bodies: Body[] = [];
@@ -41,6 +41,7 @@ export class World {
       vegetation: init.vegetation ?? 0,
       dayHours: init.dayHours ?? defaultDayHours(init.kind, (init.parentId ?? null) !== null),
       clouds: init.clouds ?? 0,
+      axialTilt: init.axialTilt ?? defaultTilt(init.kind, (init.parentId ?? null) !== null),
     };
     this.bodies.push(body);
     this.accelValid = false;

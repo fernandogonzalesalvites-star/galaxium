@@ -55,6 +55,8 @@ export interface Body {
   dayHours: number;
   /** Nubes: 0 = no tiene; otro número = semilla del dibujo al azar */
   clouds: number;
+  /** Inclinación del eje de giro, en grados (0 = derecho, 90 = de lado, 180 = al revés) */
+  axialTilt: number;
 }
 
 export interface BodyInit {
@@ -78,4 +80,5 @@ export interface BodyInit {
   vegetation?: number;
   dayHours?: number;
   clouds?: number;
+  axialTilt?: number;
 }

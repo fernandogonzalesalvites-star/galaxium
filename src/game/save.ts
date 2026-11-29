@@ -2,7 +2,7 @@ import type { Body, BodyKind } from '../sim/body';
 import { World } from '../sim/world';
 import { defaultSurface, isSurfaceStyle } from '../sim/surfaces';
 import { GALAXY_SOFTENING2, isGalaxyType } from '../sim/galaxies';
-import { defaultDayHours } from '../sim/rotation';
+import { defaultDayHours, defaultTilt } from '../sim/rotation';
 
 export const SAVE_VERSION = 1;
 
@@ -57,6 +57,7 @@ export function snapshot(
       vegetation: b.vegetation,
       dayHours: b.dayHours,
       clouds: b.clouds,
+      axialTilt: b.axialTilt,
     })),
   };
 }
@@ -97,6 +98,8 @@ export function restoreWorld(data: SaveData): World {
       dayHours: Number.isFinite(b.dayHours) && b.dayHours >= 0 ? b.dayHours : defaultDayHours(b.kind, b.parentId !== null),
       // Las partidas de antes de las nubes no las traen
       clouds: Number.isFinite(b.clouds) ? b.clouds : 0,
+      // Las partidas de antes de la inclinación reciben la de su tipo
+      axialTilt: Number.isFinite(b.axialTilt) ? Math.min(180, Math.max(0, b.axialTilt)) : defaultTilt(b.kind, b.parentId !== null),
       // Las partidas de antes de las texturas incluidas reciben la de su tipo
       surface: isSurfaceStyle(b.surface) ? b.surface : defaultSurface(b.kind, b.parentId !== null),
       ax: 0, ay: 0, az: 0,

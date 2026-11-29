@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { canRotate, defaultDayHours, flattening, formatDayHours, parseDayHours } from '../../src/sim/rotation';
+import {
+  canRotate, defaultDayHours, defaultTilt, describeTilt, flattening, formatDayHours, formatTilt, parseDayHours, parseTilt,
+} from '../../src/sim/rotation';
 import { placeMoon, placePlanet } from '../../src/game/placement';
 import { restoreWorld, snapshot } from '../../src/game/save';
 import { createStarSystem } from '../../src/sim/stars';
@@ -60,6 +62,28 @@ describe('rotación', () => {
     expect(describeBody(w, earth).rows.some(([k]) => k === 'Forma')).toBe(false);
     earth.dayHours = 3;
     expect(describeBody(w, earth).rows.find(([k]) => k === 'Forma')![1]).toMatch(/Achatado \d+ %/);
+  });
+
+  it('inclinación del eje: cada tipo nace con la suya, se lee lo escrito y se describe', () => {
+    const w = createStarSystem('sunLike');
+    const earth = placePlanet(w, PLANET_PRESETS.earthLike, 1, 0);
+    expect(earth.axialTilt).toBe(23.4);
+    expect(w.stars()[0].axialTilt).toBe(0);
+    expect(parseTilt('98')).toEqual({ degrees: 98 });
+    expect(parseTilt('23,4°')).toEqual({ degrees: 23.4 });
+    expect((parseTilt('200') as { error: string }).error).toMatch(/entre 0 y 180/);
+    expect(parseTilt('')).toHaveProperty('error');
+    expect(describeTilt(90)).toMatch(/de lado/);
+    expect(describeTilt(175)).toMatch(/al revés/);
+    expect(describeTilt(23.4)).toMatch(/inclinado/);
+    expect(formatTilt(23.4)).toBe('23,4°');
+    expect(describeBody(w, earth).rows).toContainEqual(['Inclinación', '23,4°']);
+    // Se guarda; las partidas viejas reciben la de su tipo
+    earth.axialTilt = 98;
+    const data = JSON.parse(JSON.stringify(snapshot(w, { name: 'a', systemName: 'b', speedIndex: 1 })));
+    expect(restoreWorld(data).get(earth.id)!.axialTilt).toBe(98);
+    for (const b of data.bodies) delete b.axialTilt;
+    expect(restoreWorld(data).get(earth.id)!.axialTilt).toBe(defaultTilt('rocky', false));
   });
 
   it('se guarda; las partidas viejas reciben el día de su tipo', () => {

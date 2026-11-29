@@ -35,6 +35,49 @@ export function parseDayHours(text: string): { hours: number } | { error: string
   return { hours: Math.round(n * 10) / 10 };
 }
 
+/** Inclinación del eje: de 0° (derecho) a 180° (boca abajo) */
+export const TILT_MIN = 0;
+export const TILT_MAX = 180;
+
+/** Ejemplos reales para elegir rápido en el editor de inclinación. */
+export const TILT_EXAMPLES: readonly { label: string; degrees: number }[] = [
+  { label: 'Tierra', degrees: 23.4 },
+  { label: 'Marte', degrees: 25 },
+  { label: 'Urano', degrees: 98 },
+  { label: 'Venus', degrees: 177 },
+];
+
+/** Inclinación con la que nace un cuerpo según su tipo (también para partidas viejas). */
+export function defaultTilt(kind: BodyKind, isMoon: boolean): number {
+  if (kind === 'star' || kind === 'galaxy') return 0;
+  if (isMoon) return 1.5;
+  if (kind === 'gas') return 3;
+  if (kind === 'ice') return 28;
+  return 23.4;
+}
+
+/** Valida lo escrito: devuelve los grados o un mensaje que dice cómo arreglarlo. */
+export function parseTilt(text: string): { degrees: number } | { error: string } {
+  const n = Number(text.trim().replace('°', '').replace(',', '.'));
+  if (text.trim() === '' || !Number.isFinite(n)) return { error: 'Escribe un número de grados, por ejemplo 23,4' };
+  if (n < TILT_MIN || n > TILT_MAX) return { error: `Escribe un número entre ${TILT_MIN} y ${TILT_MAX} grados` };
+  return { degrees: Math.round(n * 10) / 10 };
+}
+
+/** «23,4°». */
+export function formatTilt(degrees: number): string {
+  return `${degrees.toLocaleString('es-ES', { maximumFractionDigits: 1 })}°`;
+}
+
+/** Cómo gira el planeta con esa inclinación, en palabras. */
+export function describeTilt(degrees: number): string {
+  if (degrees > 170) return 'Gira al revés, como Venus';
+  if (degrees >= 80 && degrees <= 100) return 'Gira de lado, como Urano';
+  if (degrees > 100) return 'Muy inclinado: gira hacia atrás';
+  if (degrees < 5) return 'Eje casi derecho';
+  return 'Gira inclinado, como la Tierra';
+}
+
 /** A partir de este día (o más corto) el planeta gira tan rápido que se achata */
 export const FLATTEN_FROM_HOURS = 5;
 /** Achatamiento con un día de 5 h y con el más corto posible (1 h) */

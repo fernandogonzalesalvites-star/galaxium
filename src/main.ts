@@ -29,6 +29,7 @@ const hud = new Hud(app, {
   onRemoveVegetation: () => game.removeVegetationSelected(),
   onRotation: () => game.editRotationSelected(),
   onLaunch: () => game.launchAtSelected(),
+  onTilt: () => game.editTiltSelected(),
   onClouds: () => game.cloudsSelected(),
   onRemoveClouds: () => game.removeCloudsSelected(),
   onToggleEvents: () => {

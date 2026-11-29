@@ -65,6 +65,8 @@ export class BodyView {
   /** Historial de la estela, rellenado por substep desde SceneView.recordTrails */
   readonly history = new TrailHistory();
   private readonly mesh: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial | THREE.MeshStandardMaterial>;
+  /** Eje de giro inclinado (inclinación axial); la esfera gira alrededor de su Y */
+  private readonly axis = new THREE.Group();
   private readonly marker: THREE.Sprite;
   private readonly color: THREE.Color;
   private colorHex: number;
@@ -101,7 +103,9 @@ export class BodyView {
       new THREE.SpriteMaterial({ map: markerTexture(), color: this.color, sizeAttenuation: false, transparent: true, depthWrite: false }),
     );
     this.marker.scale.setScalar(MARKER_SCALE);
-    this.group.add(this.mesh, this.marker);
+    // El eje inclinado lleva la esfera (que gira dentro), los anillos y la capa de eclipses
+    this.axis.add(this.mesh);
+    this.group.add(this.axis, this.marker);
     if (body.kind === 'star') {
       this.light = new THREE.PointLight(this.color, STAR_LIGHT, 0, 0);
       this.group.add(this.light);
@@ -136,6 +140,8 @@ export class BodyView {
     if (b.dayHours > 0 && spinSeconds > 0) {
       this.mesh.rotation.y = (this.mesh.rotation.y + (spinSeconds / b.dayHours) * Math.PI * 2) % (Math.PI * 2);
     }
+    // Inclinación del eje: con 90° gira de lado; con 180° queda boca abajo y gira al revés
+    this.axis.rotation.x = b.kind === 'star' || b.kind === 'galaxy' ? 0 : THREE.MathUtils.degToRad(b.axialTilt);
     this.ring?.mesh.scale.setScalar(r);
     const dist = Math.max(camera.position.distanceTo(this.group.position), 1e-12);
     const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
@@ -285,7 +291,9 @@ export class BodyView {
   addImpact(impact: Impact): void {
     const n = new THREE.Vector3(impact.normal.x, impact.normal.y, impact.normal.z);
     // La esfera está girada (rotación del día): se pasa el punto a sus coordenadas
-    const local = n.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.mesh.rotation.y);
+    // La esfera está inclinada y girada: se pasa el punto del choque a sus coordenadas
+    this.mesh.updateWorldMatrix(true, false);
+    const local = n.clone().applyQuaternion(this.mesh.getWorldQuaternion(new THREE.Quaternion()).invert());
     const crater = new CraterView(local, (1.3 * impact.impactorRadius) / impact.survivorRadius);
     crater.mesh.renderOrder = CRATER_ORDER;
     this.mesh.add(crater.mesh);
@@ -325,7 +333,7 @@ export class BodyView {
       this.eclipse = new EclipseShell();
       this.eclipse.mesh.renderOrder = SHADOW_ORDER;
       // Fuera de la esfera para no girar con ella (la sombra depende de la luz, no del giro)
-      this.group.add(this.eclipse.mesh);
+      this.axis.add(this.eclipse.mesh);
     }
     this.eclipse.set(shadow);
   }
@@ -428,7 +436,7 @@ export class BodyView {
     this.ringKey = key;
     if (!b.ring) {
       if (this.ring) {
-        this.group.remove(this.ring.mesh);
+        this.axis.remove(this.ring.mesh);
         this.ring.dispose();
         this.ring = null;
       }
@@ -440,7 +448,8 @@ export class BodyView {
       // Después de la vegetación, para taparla donde el anillo pasa por delante
       this.ring.mesh.renderOrder = RING_ORDER;
       // Fuera de la esfera para que no gire con ella; su escala se copia en cada update
-      this.group.add(this.ring.mesh);
+      // En el eje inclinado (sobre el ecuador) pero fuera de la esfera: no gira con ella
+      this.axis.add(this.ring.mesh);
     }
   }
 

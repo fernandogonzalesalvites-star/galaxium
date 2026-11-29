@@ -401,7 +401,8 @@ export class Editor {
         ringColor.value = hex(r0.color);
         ringColorField.append(el('span', 'editor-field-head', 'Color de los anillos'), ringColor);
         ringSize = linearSlider('Tamaño de los anillos', r0.outer, RING_OUTER, 0.05, (x) => `${x.toFixed(1)}× el radio`, () => {});
-        ringTilt = linearSlider('Inclinación', r0.tilt, RING_TILT, 1, (x) => `${Math.round(x)}°`, () => {});
+        // Respecto al ecuador del planeta (que ya sigue la inclinación de su eje)
+        ringTilt = linearSlider('Inclinación de los anillos', r0.tilt, RING_TILT, 1, (x) => `${Math.round(x)}°`, () => {});
         ringBox.append(ringColorField, ringSize.root, ringTilt.root);
         ringBox.hidden = !ringOn;
         body.append(ringSwitch.root, ringBox);
