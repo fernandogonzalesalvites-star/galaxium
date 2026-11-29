@@ -1,7 +1,7 @@
 import { World } from './world';
 import { G, SOLAR_RADIUS_AU } from './units';
 
-export type StarType = 'redDwarf' | 'sunLike' | 'redGiant' | 'blueGiant' | 'pulsar' | 'blackHole' | 'binary';
+export type StarType = 'brownDwarf' | 'redDwarf' | 'sunLike' | 'redGiant' | 'blueGiant' | 'pulsar' | 'blackHole' | 'binary';
 
 export interface StarSpec {
   name: string;
@@ -19,6 +19,9 @@ export interface StarSpec {
 }
 
 export const SINGLE_STARS: Record<Exclude<StarType, 'binary'>, StarSpec> = {
+  // Una «estrella fallida»: pesa unas 60 veces Júpiter y tiene su tamaño. Apenas
+  // brilla, así que su luz llega muy poco lejos y su zona habitable está pegada a ella
+  brownDwarf: { name: 'Enana marrón', mass: 0.06, luminosity: 0.0004, radiusSolar: 0.1, color: 0xa4502f },
   redDwarf: { name: 'Enana roja', mass: 0.3, luminosity: 0.012, radiusSolar: 0.3, color: 0xff7a45 },
   sunLike: { name: 'Sol', mass: 1, luminosity: 1, radiusSolar: 1, color: 0xfff1c4 },
   // Una estrella como el Sol al final de su vida: hinchada, fría por fuera y muy brillante
@@ -43,6 +46,7 @@ export const BINARY_STAR: StarSpec & { separation: number } = {
 };
 
 export const STAR_CHOICES: { type: StarType; label: string; description: string; color: number }[] = [
+  { type: 'brownDwarf', label: 'Enana marrón', description: 'Casi una estrella: brilla muy poco. Zona habitable pegada a ella (~0,01–0,02 UA).', color: SINGLE_STARS.brownDwarf.color },
   { type: 'redDwarf', label: 'Enana roja', description: 'Pequeña y fría. Zona habitable muy cerca (~0,1 UA).', color: SINGLE_STARS.redDwarf.color },
   { type: 'sunLike', label: 'Tipo Sol', description: 'Como nuestro Sol. Zona habitable a ~1 UA.', color: SINGLE_STARS.sunLike.color },
   { type: 'redGiant', label: 'Gigante roja', description: 'Una estrella vieja e hinchada. Zona habitable lejos (~10–20 UA).', color: SINGLE_STARS.redGiant.color },

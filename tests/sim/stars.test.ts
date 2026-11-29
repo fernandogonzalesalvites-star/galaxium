@@ -31,8 +31,17 @@ describe('createStarSystem', () => {
     expect(Math.abs(sep - BINARY_STAR.separation) / BINARY_STAR.separation).toBeLessThan(0.01);
   });
 
-  it('hay seis opciones de estrella', () => {
-    expect(STAR_CHOICES.map((c) => c.type)).toEqual(['redDwarf', 'sunLike', 'redGiant', 'blueGiant', 'pulsar', 'binary']);
+  it('hay siete opciones de estrella', () => {
+    expect(STAR_CHOICES.map((c) => c.type)).toEqual(['brownDwarf', 'redDwarf', 'sunLike', 'redGiant', 'blueGiant', 'pulsar', 'binary']);
+  });
+
+  it('la enana marrón apenas brilla: zona habitable pegada a ella, pero fuera de la estrella', () => {
+    const s = createStarSystem('brownDwarf').bodies[0];
+    expect(s).toMatchObject({ name: 'Enana marrón', pulsar: false, blackHole: false });
+    const z = habitableZone(s.luminosity);
+    expect(z.inner).toBeGreaterThan(0.008);
+    expect(z.outer).toBeLessThan(0.03);
+    expect(visualRadius(s) * 3).toBeLessThan(z.inner);
   });
 
   it('la gigante roja es enorme y brillante, con la zona habitable entre ~10 y ~20 UA', () => {

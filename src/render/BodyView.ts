@@ -16,6 +16,11 @@ const STAR_LIGHT = 3;
 const BLACK_HOLE_LIGHT = 0.4;
 import { cloudTexture, surfaceTexture, vegetationTexture } from './surfaceTextures';
 import { flattening } from '../sim/rotation';
+import { BLACK_HOLE_GLOW_LUMINOSITY, lightRange } from '../sim/starlight';
+import { applyLightRange, installStarFalloff } from './starFalloff';
+
+// Antes de dibujar nada: la luz de las estrellas se apaga con la distancia
+installStarFalloff();
 import { EclipseShell, type EclipseShadow } from './EclipseShell';
 import { CraterView, DebrisBurst } from './ImpactViews';
 import type { Impact } from '../sim/collisions';
@@ -148,6 +153,8 @@ export class BodyView {
     this.screenRadiusPx = (r / (dist * Math.tan(halfFov))) * (viewportHeightPx / 2);
     this.syncBeams(b, dist);
     this.syncBlackHole(b, dist);
+    // Hasta dónde alumbra: cuanto más brillante la estrella, más lejos llega su luz
+    if (this.light) applyLightRange(this.light, lightRange(b.blackHole ? BLACK_HOLE_GLOW_LUMINOSITY : b.luminosity));
     this.syncGalaxy(b, time);
     this.syncVegetation(b);
     this.syncClouds(b, spinSeconds);
@@ -190,13 +197,27 @@ export class BodyView {
     geometry.setDrawRange(0, n + 1);
   }
 
+  /** Luz que le llega (1 plena, 0 nada): el punto que lo marca de lejos también se apaga. */
+  private daylight = 1;
+
+  setDaylight(f: number): void {
+    if (Math.abs(f - this.daylight) < 0.01) return;
+    this.daylight = f;
+    this.tintMarker();
+  }
+
+  /** Aunque esté a oscuras, el punto se ve un poco para poder encontrarlo y tocarlo */
+  private tintMarker(): void {
+    this.marker.material.color.copy(this.color).multiplyScalar(0.3 + 0.7 * this.daylight);
+  }
+
   /** Cambia el color tras editar el cuerpo. */
   private setColor(color: number): void {
     this.colorHex = color;
     this.color.set(color);
     // Con imagen propia la esfera la muestra tal cual; las texturas incluidas se tiñen
     if (!this.textureUrl) this.mesh.material.color.copy(this.color);
-    this.marker.material.color.copy(this.color);
+    this.tintMarker();
     this.light?.color.copy(this.color);
     this.beams?.setColor(this.color);
     this.blackHole?.setColor(this.color);

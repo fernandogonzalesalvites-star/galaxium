@@ -3,6 +3,7 @@ import type { World } from '../sim/world';
 import { centerOfMass, centralMassFor, relativeOrbit } from '../sim/elements';
 import { GALAXY_SPECS, galaxies } from '../sim/galaxies';
 import { flattening, formatDayHours, formatTilt } from '../sim/rotation';
+import { describeLight, illumination } from '../sim/starlight';
 import { formatGalacticElapsed, formatGalaxyMass, formatLightYears } from './format';
 import { EARTH_MASS, EARTH_RADIUS_AU, SOLAR_RADIUS_AU } from '../sim/units';
 import { evaluateHabitability, habitableZone } from '../life/habitability';
@@ -89,6 +90,7 @@ export function describeBody(world: World, body: Body): BodyInfo {
     );
   }
   rows.push(
+    ['Luz', describeLight(illumination(world, body))],
     ['Temperatura', formatTemperature(h.temperature)],
     ['Atmósfera', formatPercent(body.atmosphere)],
     ['Día', formatDayHours(body.dayHours)],

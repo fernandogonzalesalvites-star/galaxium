@@ -167,7 +167,7 @@ export function showStartScreen(parent: HTMLElement, saves: SaveRecord[], h: Sta
   choose.append(el('p', 'start-subtitle', saves.length > 0 ? 'Nueva partida: elige la estrella' : 'Elige la estrella de tu sistema'));
   const grid = el('div', 'start-grid');
   for (const choice of STAR_CHOICES) {
-    const card = el('button', 'start-card');
+    const card = el('button', choice.type === 'binary' ? 'start-card start-card-wide' : 'start-card');
     const dot = el('span', 'start-dot');
     dot.style.background = hex(choice.color);
     dot.style.boxShadow = `0 0 24px ${hex(choice.color)}`;

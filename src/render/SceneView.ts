@@ -12,6 +12,7 @@ import { GhostView } from './GhostView';
 import { createStarfield } from './starfield';
 import { HabitableZoneView } from './HabitableZoneView';
 import { habitableZone } from '../life/habitability';
+import { illumination } from '../sim/starlight';
 import type { EclipseShadow } from './EclipseShell';
 import type { Impact } from '../sim/collisions';
 
@@ -102,6 +103,8 @@ export class SceneView {
     for (const b of world.bodies) {
       const view = this.views.get(b.id)!;
       view.setEclipse(shadows?.get(b.id) ?? null);
+      // Lejos de las estrellas llega poca luz: de lejos, su punto también se apaga
+      if (b.kind !== 'star' && b.kind !== 'galaxy') view.setDaylight(illumination(world, b));
       if (refresh) this.applyTrailTiming(view, world, b);
       const center = this.trailCenter(world, b, anchors.length, starCenter, alpha);
       view.update(b, alpha, this.focus, center, world.time, this.camera, height, spinSeconds);

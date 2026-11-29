@@ -9,7 +9,7 @@ import { evaluateHabitability, habitableZone, type Habitability } from '../life/
 import { moonBandFor } from './placement';
 
 export type SingleStarType = Exclude<StarType, 'binary'>;
-export const SINGLE_STAR_TYPES: SingleStarType[] = ['redDwarf', 'sunLike', 'redGiant', 'blueGiant', 'pulsar', 'blackHole'];
+export const SINGLE_STAR_TYPES: SingleStarType[] = ['brownDwarf', 'redDwarf', 'sunLike', 'redGiant', 'blueGiant', 'pulsar', 'blackHole'];
 
 export interface Range {
   min: number;
