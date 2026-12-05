@@ -32,6 +32,8 @@ const hud = new Hud(app, {
   onTilt: () => game.editTiltSelected(),
   onClouds: () => game.cloudsSelected(),
   onRemoveClouds: () => game.removeCloudsSelected(),
+  onDyson: () => game.dysonSelected(),
+  onRemoveDyson: () => game.removeDysonSelected(),
   onToggleEvents: () => {
     game.toggleEvents();
     // Se recuerda en este dispositivo para la próxima vez

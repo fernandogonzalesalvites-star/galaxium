@@ -7,6 +7,7 @@ import { TRAIL_LENGTH, TrailHistory } from './trail';
 import { markerTexture } from './markerTexture';
 import { RingView } from './RingView';
 import { PulsarBeams } from './PulsarBeams';
+import { StarFlares } from './StarFlares';
 import { BlackHoleView } from './BlackHoleView';
 import { GalaxyView } from './GalaxyView';
 import type { GalaxyType } from '../sim/galaxies';
@@ -14,10 +15,14 @@ import type { GalaxyType } from '../sim/galaxies';
 /** Intensidad de la luz de una estrella y del brillo del disco de un agujero negro */
 const STAR_LIGHT = 3;
 const BLACK_HOLE_LIGHT = 0.4;
+/** Cuánto se aviva la luz de una estrella en el momento más fuerte de un destello */
+const FLARE_LIGHT_BOOST = 0.12;
 import { cloudTexture, surfaceTexture, vegetationTexture } from './surfaceTextures';
 import { flattening } from '../sim/rotation';
 import { BLACK_HOLE_GLOW_LUMINOSITY, lightRange } from '../sim/starlight';
 import { applyLightRange, installStarFalloff } from './starFalloff';
+import { shinedLuminosity } from '../sim/dyson';
+import { DysonView } from './DysonView';
 
 // Antes de dibujar nada: la luz de las estrellas se apaga con la distancia
 installStarFalloff();
@@ -79,6 +84,8 @@ export class BodyView {
   private lastTrailTime = -Infinity;
   private ring: RingView | null = null;
   private beams: PulsarBeams | null = null;
+  private flares: StarFlares | null = null;
+  private dyson: DysonView | null = null;
   private blackHole: BlackHoleView | null = null;
   private galaxy: GalaxyView | null = null;
   private clouds: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial> | null = null;
@@ -153,8 +160,10 @@ export class BodyView {
     this.screenRadiusPx = (r / (dist * Math.tan(halfFov))) * (viewportHeightPx / 2);
     this.syncBeams(b, dist);
     this.syncBlackHole(b, dist);
+    this.syncFlares(b, r, spinSeconds);
+    this.syncDyson(b, r, spinSeconds);
     // Hasta dónde alumbra: cuanto más brillante la estrella, más lejos llega su luz
-    if (this.light) applyLightRange(this.light, lightRange(b.blackHole ? BLACK_HOLE_GLOW_LUMINOSITY : b.luminosity));
+    if (this.light) applyLightRange(this.light, lightRange(b.blackHole ? BLACK_HOLE_GLOW_LUMINOSITY : shinedLuminosity(b)));
     this.syncGalaxy(b, time);
     this.syncVegetation(b);
     this.syncClouds(b, spinSeconds);
@@ -220,6 +229,7 @@ export class BodyView {
     this.tintMarker();
     this.light?.color.copy(this.color);
     this.beams?.setColor(this.color);
+    this.flares?.setColor(this.color);
     this.blackHole?.setColor(this.color);
     this.galaxy?.setColor(this.color);
   }
@@ -437,6 +447,41 @@ export class BodyView {
     this.blackHole?.update(cameraDistance, performance.now());
   }
 
+  /**
+   * Destellos y llamaradas de las estrellas normales (no de púlsares ni agujeros
+   * negros). Con cada destello la estrella alumbra un poco más a sus planetas.
+   */
+  private syncFlares(b: Body, radius: number, dt: number): void {
+    const wants = b.kind === 'star' && !b.pulsar && !b.blackHole;
+    if (wants && !this.flares) {
+      this.flares = new StarFlares(this.color);
+      this.group.add(this.flares.group);
+    } else if (!wants && this.flares) {
+      this.group.remove(this.flares.group);
+      this.flares.dispose();
+      this.flares = null;
+    }
+    if (!this.flares) return;
+    const boost = this.flares.update(dt, radius, this.screenRadiusPx, b.luminosity);
+    if (this.light) this.light.intensity = STAR_LIGHT * (1 + FLARE_LIGHT_BOOST * boost);
+  }
+
+  /** Pone, construye o quita la esfera de Dyson de una estrella. */
+  private syncDyson(b: Body, radius: number, dt: number): void {
+    const built = b.kind === 'star' ? b.dyson : null;
+    if (built !== null && !this.dyson) {
+      this.dyson = new DysonView(b.id);
+      this.group.add(this.dyson.group);
+    } else if (built === null && this.dyson) {
+      this.group.remove(this.dyson.group);
+      this.dyson.dispose();
+      this.dyson = null;
+    }
+    if (!this.dyson || built === null) return;
+    this.dyson.group.scale.setScalar(radius);
+    this.dyson.update(dt, built);
+  }
+
   /** Pone, gira o quita los haces si el cuerpo es (o deja de ser) un púlsar. */
   private syncBeams(b: Body, cameraDistance: number): void {
     if (b.pulsar && !this.beams) {
@@ -477,6 +522,8 @@ export class BodyView {
   dispose(): void {
     this.ring?.dispose();
     this.beams?.dispose();
+    this.flares?.dispose();
+    this.dyson?.dispose();
     this.blackHole?.dispose();
     this.galaxy?.dispose();
     this.eclipse?.dispose();

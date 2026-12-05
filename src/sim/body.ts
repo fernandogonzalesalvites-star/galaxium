@@ -57,6 +57,8 @@ export interface Body {
   clouds: number;
   /** Inclinación del eje de giro, en grados (0 = derecho, 90 = de lado, 180 = al revés) */
   axialTilt: number;
+  /** Solo estrellas: esfera de Dyson construida de 0 a 1 (null = no tiene) */
+  dyson: number | null;
 }
 
 export interface BodyInit {
@@ -81,4 +83,5 @@ export interface BodyInit {
   dayHours?: number;
   clouds?: number;
   axialTilt?: number;
+  dyson?: number | null;
 }

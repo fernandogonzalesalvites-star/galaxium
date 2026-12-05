@@ -3,6 +3,7 @@ import type { Vec3 } from '../sim/vec';
 import type { World } from '../sim/world';
 import { centralMassFor, relativeOrbit } from '../sim/elements';
 import { EARTH_MASS } from '../sim/units';
+import { shinedLuminosity } from '../sim/dyson';
 
 /** El agua se congela (K) */
 export const T_FREEZE = 273;
@@ -23,6 +24,8 @@ export type Climate = 'cold' | 'temperate' | 'hot';
 
 export interface StarLight extends Vec3 {
   luminosity: number;
+  /** Esfera de Dyson construida (0..1): tapa parte de la luz */
+  dyson?: number | null;
 }
 
 function clamp01(v: number): number {
@@ -40,7 +43,7 @@ export function temperatureAt(stars: readonly StarLight[], pos: Vec3, atmosphere
   let flux = 0;
   for (const s of stars) {
     const d2 = (pos.x - s.x) ** 2 + (pos.y - s.y) ** 2 + (pos.z - s.z) ** 2;
-    if (d2 > 0) flux += s.luminosity / d2;
+    if (d2 > 0) flux += shinedLuminosity(s) / d2;
   }
   return T_EQ_1AU * Math.pow(flux, 0.25) + greenhouse(atmosphere);
 }

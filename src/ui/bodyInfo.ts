@@ -4,6 +4,7 @@ import { centerOfMass, centralMassFor, relativeOrbit } from '../sim/elements';
 import { GALAXY_SPECS, galaxies } from '../sim/galaxies';
 import { flattening, formatDayHours, formatTilt } from '../sim/rotation';
 import { describeLight, illumination } from '../sim/starlight';
+import { canHaveDyson, describeDyson, dysonTransmission, shinedLuminosity } from '../sim/dyson';
 import { formatGalacticElapsed, formatGalaxyMass, formatLightYears } from './format';
 import { EARTH_MASS, EARTH_RADIUS_AU, SOLAR_RADIUS_AU } from '../sim/units';
 import { evaluateHabitability, habitableZone } from '../life/habitability';
@@ -25,6 +26,13 @@ export interface BodyInfo {
   canRotate?: boolean;
   /** Nubes: 'none' sin nubes, 'added' con nubes, 'unavailable' sin atmósfera; null si no es planeta ni luna */
   clouds?: 'none' | 'added' | 'unavailable' | null;
+  /**
+   * Esfera de Dyson: 'none' sin esfera, 'building' a medias, 'done' terminada,
+   * 'unavailable' en púlsares y agujeros negros; null si no es una estrella.
+   */
+  dyson?: 'none' | 'building' | 'done' | 'unavailable' | null;
+  /** Texto del botón mientras se construye («Construyendo 45 %») */
+  dysonText?: string;
 }
 
 export function kindLabel(body: Body): string {
@@ -40,7 +48,7 @@ export function kindLabel(body: Body): string {
 
 function zoneText(world: World): string {
   let luminosity = 0;
-  for (const s of world.stars()) luminosity += s.luminosity;
+  for (const s of world.stars()) luminosity += shinedLuminosity(s);
   if (luminosity <= 0) return 'No hay (sin luz)';
   const z = habitableZone(luminosity);
   return `${formatDistance(z.inner, false).replace(' UA', '')} – ${formatDistance(z.outer, false)}`;
@@ -62,16 +70,25 @@ export function describeBody(world: World, body: Body): BodyInfo {
     return { name: body.name, kindLabel: kindLabel(body), rows, status: null };
   }
   if (body.kind === 'star') {
+    const rows: [string, string][] = [
+      ['Masa', `${sig(body.mass)} M☉`],
+      ['Radio', `${sig(body.radius / SOLAR_RADIUS_AU)} R☉`],
+      ['Luminosidad', body.blackHole ? 'No emite luz' : `${sig(body.luminosity)} L☉`],
+    ];
+    if (body.dyson !== null) {
+      rows.push(
+        ['Esfera de Dyson', describeDyson(body.dyson)],
+        ['Luz que sale', `${Math.round(dysonTransmission(body.dyson) * 100)} %`],
+      );
+    }
+    rows.push(['Zona habitable', zoneText(world)]);
     return {
       name: body.name,
       kindLabel: kindLabel(body),
-      rows: [
-        ['Masa', `${sig(body.mass)} M☉`],
-        ['Radio', `${sig(body.radius / SOLAR_RADIUS_AU)} R☉`],
-        ['Luminosidad', body.blackHole ? 'No emite luz' : `${sig(body.luminosity)} L☉`],
-        ['Zona habitable', zoneText(world)],
-      ],
+      rows,
       status: null,
+      dyson: !canHaveDyson(body) ? 'unavailable' : body.dyson === null ? 'none' : body.dyson >= 1 ? 'done' : 'building',
+      dysonText: body.dyson === null ? undefined : describeDyson(body.dyson),
     };
   }
   const moon = body.parentId !== null;

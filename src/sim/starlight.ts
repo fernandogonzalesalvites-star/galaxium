@@ -1,5 +1,6 @@
 import type { Body } from './body';
 import type { World } from './world';
+import { shinedLuminosity } from './dyson';
 
 /**
  * Luz de las estrellas según la distancia. El flujo es L / d² (la Tierra recibe 1).
@@ -52,7 +53,7 @@ export function illumination(world: World, body: Body): number {
   let total = 0;
   for (const s of world.stars()) {
     if (s.id === body.id) continue;
-    total += lightFactor(Math.hypot(body.x - s.x, body.y - s.y, body.z - s.z), s.luminosity);
+    total += lightFactor(Math.hypot(body.x - s.x, body.y - s.y, body.z - s.z), shinedLuminosity(s));
   }
   return Math.min(1, total);
 }

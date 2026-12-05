@@ -42,6 +42,7 @@ export class World {
       dayHours: init.dayHours ?? defaultDayHours(init.kind, (init.parentId ?? null) !== null),
       clouds: init.clouds ?? 0,
       axialTilt: init.axialTilt ?? defaultTilt(init.kind, (init.parentId ?? null) !== null),
+      dyson: init.dyson ?? null,
     };
     this.bodies.push(body);
     this.accelValid = false;

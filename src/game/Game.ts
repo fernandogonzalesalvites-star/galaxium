@@ -26,6 +26,7 @@ import {
   addClouds, canGrowVegetation, canHaveClouds, growVegetation, removeClouds, removeVegetation,
 } from './vegetation';
 import { canRotate, describeTilt, formatDayHours, formatTilt } from '../sim/rotation';
+import { canHaveDyson, growDyson, removeDyson, startDyson } from '../sim/dyson';
 import { mergeCollisions, type Impact } from '../sim/collisions';
 import { LAUNCH_DISTANCE, launchProjectile } from '../sim/projectiles';
 import type { Universe } from './save';
@@ -189,6 +190,11 @@ export class Game implements InputHandlers {
     const paused = this.mode.kind !== 'idle';
     // Los planetas giran en tiempo real (1 hora de su día = 1 segundo), salvo en pausa
     const spin = paused || this.clock.speedIndex === 0 ? 0 : Math.min(seconds, 0.1);
+    // Las esferas de Dyson se construyen mientras el tiempo corre
+    for (const star of growDyson(this.world, spin)) {
+      this.hud.toast(`🛰️ Esfera de Dyson terminada alrededor de ${star.name}: a los planetas les llega mucha menos luz`);
+      if (star.id === this.selectedId) this.refreshInfo();
+    }
     this.view.sync(this.world, this.clock.alpha, spin);
     this.view.render();
     const speed = paused ? 0 : this.clock.throttled ? this.clock.smoothedYearsPerSecond : this.clock.requestedYearsPerSecond;
@@ -493,6 +499,29 @@ export class Game implements InputHandlers {
         onCancel: () => this.exitMode(),
       },
     );
+  }
+
+  /** Empieza a construir una esfera de Dyson alrededor de la estrella elegida. */
+  dysonSelected(): void {
+    if (this.selectedId === null || this.mode.kind !== 'idle') return;
+    const body = this.world.get(this.selectedId);
+    if (!body) return;
+    if (!canHaveDyson(body)) {
+      this.hud.toast('Solo se puede construir en estrellas que dan luz');
+      return;
+    }
+    if (!startDyson(body)) return;
+    this.hud.toast(`🛰️ Empezó la construcción de la esfera de Dyson alrededor de ${body.name}`);
+    this.refreshInfo();
+  }
+
+  removeDysonSelected(): void {
+    if (this.selectedId === null || this.mode.kind !== 'idle') return;
+    const body = this.world.get(this.selectedId);
+    if (!body || body.dyson === null) return;
+    removeDyson(body);
+    this.hud.toast(`Se quitó la esfera de Dyson de ${body.name}: vuelve toda su luz`);
+    this.refreshInfo();
   }
 
   /** Añade nubes al azar al planeta o luna elegido (solo si tiene atmósfera). */

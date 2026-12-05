@@ -5,6 +5,7 @@ import type { Vec3 } from '../sim/vec';
 import type { World } from '../sim/world';
 import { centerOfMass, centralMassFor, relativeOrbit, type MassPoint } from '../sim/elements';
 import { visualRadius } from '../sim/scale';
+import { shinedLuminosity } from '../sim/dyson';
 import { BodyView, interpolated } from './BodyView';
 import { fitDistance } from './cameraFit';
 import { TRAIL_LENGTH } from './trail';
@@ -78,15 +79,16 @@ export class SceneView {
     const starCenter = anchors.length > 0 ? centerOfMass(anchors) : null;
     // La zona habitable se centra en las estrellas que dan luz (pesando por su
     // brillo), no en el centro de masas: un agujero negro pesa mucho pero no alumbra
-    const lit = stars.filter((s) => s.luminosity > 0);
+    const lit = stars.filter((s) => shinedLuminosity(s) > 0);
     if (lit.length > 0) {
       let luminosity = 0;
       const center = { x: 0, y: 0, z: 0 };
       for (const s of lit) {
         // Posición interpolada para que el anillo no tiemble respecto a la estrella
         const p = interpolated(s, alpha);
-        luminosity += s.luminosity;
-        center.x += p.x * s.luminosity; center.y += p.y * s.luminosity; center.z += p.z * s.luminosity;
+        const shine = shinedLuminosity(s);
+        luminosity += shine;
+        center.x += p.x * shine; center.y += p.y * shine; center.z += p.z * shine;
       }
       center.x /= luminosity; center.y /= luminosity; center.z /= luminosity;
       const zone = habitableZone(luminosity);

@@ -58,6 +58,7 @@ export function snapshot(
       dayHours: b.dayHours,
       clouds: b.clouds,
       axialTilt: b.axialTilt,
+      dyson: b.dyson,
     })),
   };
 }
@@ -100,6 +101,8 @@ export function restoreWorld(data: SaveData): World {
       clouds: Number.isFinite(b.clouds) ? b.clouds : 0,
       // Las partidas de antes de la inclinación reciben la de su tipo
       axialTilt: Number.isFinite(b.axialTilt) ? Math.min(180, Math.max(0, b.axialTilt)) : defaultTilt(b.kind, b.parentId !== null),
+      // Las partidas de antes de las esferas de Dyson no la traen
+      dyson: b.kind === 'star' && Number.isFinite(b.dyson) ? Math.min(1, Math.max(0, b.dyson!)) : null,
       // Las partidas de antes de las texturas incluidas reciben la de su tipo
       surface: isSurfaceStyle(b.surface) ? b.surface : defaultSurface(b.kind, b.parentId !== null),
       ax: 0, ay: 0, az: 0,

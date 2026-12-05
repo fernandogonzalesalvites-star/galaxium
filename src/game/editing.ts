@@ -7,6 +7,7 @@ import { EARTH_MASS, EARTH_RADIUS_AU, SOLAR_RADIUS_AU } from '../sim/units';
 import { SINGLE_STARS, type StarType } from '../sim/stars';
 import { evaluateHabitability, habitableZone, type Habitability } from '../life/habitability';
 import { moonBandFor } from './placement';
+import { canHaveDyson } from '../sim/dyson';
 
 export type SingleStarType = Exclude<StarType, 'binary'>;
 export const SINGLE_STAR_TYPES: SingleStarType[] = ['brownDwarf', 'redDwarf', 'sunLike', 'redGiant', 'blueGiant', 'pulsar', 'blackHole'];
@@ -208,6 +209,8 @@ export function applyStarType(world: World, star: Body, type: SingleStarType, na
   star.color = spec.color;
   star.pulsar = spec.pulsar ?? false;
   star.blackHole = spec.blackHole ?? false;
+  // Un púlsar o un agujero negro no dan luz que recoger: la esfera de Dyson se quita
+  if (!canHaveDyson(star)) star.dyson = null;
   const trimmed = name.trim();
   star.name = oldDefault && (trimmed === '' || trimmed === star.name) ? spec.name : trimmed || star.name;
   world.invalidate();

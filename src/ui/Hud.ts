@@ -32,6 +32,9 @@ export interface HudHandlers {
   /** Añadir nubes al azar al planeta elegido (otras distintas si ya tenía) */
   onClouds(): void;
   onRemoveClouds(): void;
+  /** Empezar a construir una esfera de Dyson alrededor de la estrella elegida */
+  onDyson(): void;
+  onRemoveDyson(): void;
   onCancelPlacement(): void;
   onFrameSystem(): void;
   onEdit(): void;
@@ -72,6 +75,11 @@ export class Hud {
   private readonly cloudButton = el('button', 'hud-btn hud-clouds');
   private readonly cloudRemove = el('button', 'hud-btn hud-veg-remove hidden', 'Quitar');
   private readonly cloudNote = el('span', 'hud-veg-note hidden', 'Necesita atmósfera para tener nubes');
+  private readonly dysonBox = el('div', 'hud-sheet-veg hidden');
+  private readonly dysonButton = el('button', 'hud-btn hud-dyson');
+  private readonly dysonStatus = el('span', 'hud-dyson-status hidden');
+  private readonly dysonRemove = el('button', 'hud-btn hud-veg-remove hidden', 'Quitar');
+  private readonly dysonNote = el('span', 'hud-veg-note');
   private readonly placementClimate = el('div', 'hud-placement-climate');
   private readonly placement = el('div', 'hud-placement hidden');
   private readonly placementHint = el('div', 'hud-placement-hint');
@@ -142,7 +150,17 @@ export class Hud {
     // Rotación: abre una edición solo para la duración del día
     this.rotButton.innerHTML = '<span aria-hidden="true">⟳</span> Rotación';
     this.rotButton.onclick = () => h.onRotation();
-    this.sheet.append(sheetHead, this.sheetStatus, this.sheetRows, sheetActions, this.vegBox);
+    // Esfera de Dyson: solo en la ficha de las estrellas. Mientras se construye,
+    // en lugar del botón se ve cuánto lleva, con «Quitar» al lado
+    this.dysonButton.innerHTML = '<span aria-hidden="true">🛰️</span> Esfera de Dyson';
+    this.dysonButton.onclick = () => h.onDyson();
+    this.dysonRemove.onclick = () => h.onRemoveDyson();
+    this.dysonRemove.setAttribute('aria-label', 'Quitar esfera de Dyson');
+    this.dysonStatus.setAttribute('role', 'status');
+    const dysonRow = el('div', 'hud-sheet-actions');
+    dysonRow.append(this.dysonButton, this.dysonStatus, this.dysonRemove);
+    this.dysonBox.append(dysonRow, this.dysonNote);
+    this.sheet.append(sheetHead, this.sheetStatus, this.sheetRows, sheetActions, this.vegBox, this.dysonBox);
 
     const time = el('div', 'hud-time');
     SPEED_LEVELS.forEach((level, i) => {
@@ -279,6 +297,20 @@ export class Hud {
     this.cloudButton.disabled = clouds === 'unavailable';
     this.cloudRemove.classList.toggle('hidden', clouds !== 'added');
     this.cloudNote.classList.toggle('hidden', clouds !== 'unavailable');
+
+    const dyson = info.dyson ?? null;
+    this.dysonBox.classList.toggle('hidden', dyson === null);
+    const has = dyson === 'building' || dyson === 'done';
+    this.dysonButton.classList.toggle('hidden', has);
+    this.dysonButton.disabled = dyson === 'unavailable';
+    this.dysonStatus.classList.toggle('hidden', !has);
+    this.dysonStatus.textContent = `🛰️ ${info.dysonText ?? ''}`;
+    this.dysonRemove.classList.toggle('hidden', !has);
+    this.dysonNote.textContent =
+      dyson === 'unavailable' ? 'Solo en estrellas que dan luz'
+        : dyson === 'none' ? 'Rodea la estrella de paneles: a los planetas les llega menos luz'
+          : dyson === 'building' ? 'Se construye mientras el tiempo corre'
+            : 'Tapa el 90 % de su luz';
   }
 
   openEditor(model: EditorModel, handlers: EditorHandlers): void {
