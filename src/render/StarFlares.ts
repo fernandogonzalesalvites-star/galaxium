@@ -13,16 +13,23 @@ const CORONA_OPACITY = 0.55;
 /** Por debajo de este radio aparente (px) no se dibujan llamaradas: no se verían */
 const FLARES_MIN_PX = 3;
 /** Como mucho estas llamaradas a la vez por estrella */
-const MAX_LOOPS = 4;
+const MAX_LOOPS = 5;
 const MAX_ERUPTIONS = 2;
 /** Segundos medios entre llamaradas: las estrellas pequeñas y frías son más activas */
-const CALM_INTERVAL = 2.2;
-const ACTIVE_INTERVAL = 1.2;
+const CALM_INTERVAL = 1.4;
+const ACTIVE_INTERVAL = 0.8;
 /** Por debajo de este brillo (L☉) la estrella es de las activas (enanas rojas y marrones) */
 const ACTIVE_LUMINOSITY = 0.05;
-const DESTELLO_SECONDS = 0.9;
-const ERUPTION_SECONDS = 2.6;
-const ERUPTION_SPARKS = 26;
+const DESTELLO_SECONDS = 1.2;
+const ERUPTION_SECONDS = 3.2;
+const ERUPTION_SPARKS = 40;
+/**
+ * Color del plasma de las llamaradas: fuego naranja y rojo, mezclado con el de la
+ * estrella. Así se distinguen bien de la estrella (crema, blanca o azul).
+ */
+const PLASMA_HOT = new THREE.Color(0xffb347);
+const PLASMA_GLOW = new THREE.Color(0xff4a1c);
+const PLASMA_MIX = 0.6;
 /** Segmentos a lo largo de cada arco y alrededor de su tubo */
 const ARC_SEGMENTS = 40;
 const ARC_SIDES = 6;
@@ -98,8 +105,8 @@ class FlareLoop {
     const n = randomDirection(random);
     const axis = new THREE.Vector3().crossVectors(n, randomTangent(n, random)).normalize();
     // Separación entre las dos patas del arco y altura (en radios de la estrella)
-    const spread = 0.18 + random() * 0.3;
-    const height = 0.25 + random() * 0.55;
+    const spread = 0.22 + random() * 0.4;
+    const height = 0.35 + random() * 0.8;
     const a = n.clone().applyAxisAngle(axis, -spread / 2);
     const b = n.clone().applyAxisAngle(axis, spread / 2);
     const lift = 1 + height * 1.35;
@@ -108,12 +115,12 @@ class FlareLoop {
       a.clone().multiplyScalar(0.98), a.clone().multiplyScalar(lift),
       b.clone().multiplyScalar(lift), b.clone().multiplyScalar(0.98),
     );
-    const thickness = 0.02 + random() * 0.025;
-    const hot = color.clone().lerp(new THREE.Color(0xffffff), 0.35);
+    const thickness = 0.03 + random() * 0.035;
+    const hot = color.clone().lerp(PLASMA_HOT, PLASMA_MIX);
     const material = (c: THREE.Color) =>
       new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
     this.core = new THREE.Mesh(new THREE.TubeGeometry(curve, ARC_SEGMENTS, thickness, ARC_SIDES), material(hot));
-    this.glow = new THREE.Mesh(new THREE.TubeGeometry(curve, ARC_SEGMENTS, thickness * 3, ARC_SIDES), material(color.clone()));
+    this.glow = new THREE.Mesh(new THREE.TubeGeometry(curve, ARC_SEGMENTS, thickness * 3, ARC_SIDES), material(color.clone().lerp(PLASMA_GLOW, PLASMA_MIX)));
     this.group.add(this.glow, this.core);
     this.life = 3 + random() * 3.5;
     this.grow(0);
@@ -128,7 +135,7 @@ class FlareLoop {
     // Aparece enseguida y se apaga durante el último 40 %
     const fade = t < 0.08 ? t / 0.08 : t > 0.6 ? Math.max(0, (1 - t) / 0.4) : 1;
     this.core.material.opacity = 0.95 * fade;
-    this.glow.material.opacity = 0.28 * fade;
+    this.glow.material.opacity = 0.45 * fade;
     return this.age < this.life;
   }
 
@@ -165,6 +172,7 @@ class Eruption {
     const n = randomDirection(random);
     this.strength = 0.5 + random() * 0.5;
     const hot = color.clone().lerp(new THREE.Color(0xffffff), 0.6);
+    const plasma = color.clone().lerp(PLASMA_HOT, PLASMA_MIX);
     this.flash = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: tex.destello, color: hot, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
@@ -175,7 +183,7 @@ class Eruption {
     for (let i = 0; i < ERUPTION_SPARKS; i++) {
       // Salen casi todas hacia fuera, en un cono abierto
       const dir = n.clone().add(randomDirection(random).multiplyScalar(0.55)).normalize();
-      const speed = (0.35 + random() * 0.9) * this.strength;
+      const speed = (0.5 + random() * 1.3) * this.strength;
       positions.set([n.x, n.y, n.z], i * 3);
       this.velocities.set([dir.x * speed, dir.y * speed, dir.z * speed], i * 3);
     }
@@ -183,7 +191,7 @@ class Eruption {
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     this.sparks = new THREE.Points(
       geometry,
-      new THREE.PointsMaterial({ map: tex.spark, color: hot, size: 1, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.PointsMaterial({ map: tex.spark, color: plasma, size: 1, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
     this.sparks.frustumCulled = false;
     this.group.add(this.sparks, this.flash);
@@ -201,7 +209,7 @@ class Eruption {
     this.age += dt;
     const g = this.glow;
     this.flash.material.opacity = g;
-    this.flash.scale.setScalar(0.35 + 0.9 * g);
+    this.flash.scale.setScalar(0.6 + 1.9 * g);
     const pos = this.sparks.geometry.getAttribute('position') as THREE.BufferAttribute;
     // La gravedad de la estrella las va frenando
     const drag = Math.exp(-1.1 * dt);
@@ -212,7 +220,7 @@ class Eruption {
     pos.needsUpdate = true;
     const t = this.age / ERUPTION_SECONDS;
     this.sparks.material.opacity = Math.max(0, 1 - t) ** 1.5;
-    this.sparks.material.size = radius * 0.07;
+    this.sparks.material.size = radius * 0.11;
     return this.age < ERUPTION_SECONDS;
   }
 
@@ -278,8 +286,8 @@ export class StarFlares {
     // La corona tiembla despacio y se enciende con cada destello
     const t = this.time;
     const shimmer = 0.07 * Math.sin(t * 1.7) + 0.05 * Math.sin(t * 3.1 + 1.3) + 0.03 * Math.sin(t * 7.3 + 0.4);
-    this.corona.material.opacity = CORONA_OPACITY + shimmer + 0.35 * boost;
-    this.corona.scale.setScalar(CORONA_SIZE * (1 + 0.025 * Math.sin(t * 0.9) + 0.12 * boost));
+    this.corona.material.opacity = CORONA_OPACITY + shimmer + 0.6 * boost;
+    this.corona.scale.setScalar(CORONA_SIZE * (1 + 0.025 * Math.sin(t * 0.9) + 0.3 * boost));
     return boost;
   }
 

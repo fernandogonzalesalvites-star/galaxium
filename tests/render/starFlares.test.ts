@@ -21,7 +21,7 @@ describe('destellos y llamaradas de una estrella', () => {
       most = Math.max(most, f.activeFlares);
     }
     expect(most).toBeGreaterThan(0);
-    expect(most).toBeLessThanOrEqual(6);
+    expect(most).toBeLessThanOrEqual(7);
     expect(boosted).toBe(true);
     f.dispose();
   });
